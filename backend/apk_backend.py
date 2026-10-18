@@ -46,7 +46,7 @@ def details(name):
 def clean(value):return str(value).replace('\t',' ').replace('\r',' ').replace('\n',' ')
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['catalog','details','repositories','plan','apply','reload','source','trust','flatpak-details']);parser.add_argument('name',nargs='?');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['catalog','details','repositories','plan','apply','reload','source','trust','flatpak-details','flatpak-plan','flatpak-apply','flatpak-reload']);parser.add_argument('name',nargs='?');args=parser.parse_args()
     try:
         if args.action=='catalog':
             import flatpak_backend
@@ -58,6 +58,20 @@ def main():
         elif args.action=='flatpak-details':
             import flatpak_backend
             print(flatpak_backend.details(args.name or ''))
+        elif args.action in ('flatpak-plan','flatpak-apply'):
+            import flatpak_transactions as ft
+            payload=json.loads(Path(args.name).read_text())
+            if args.action=='flatpak-plan':
+                review=ft.preview(payload);Path(args.name).write_text(json.dumps(review))
+                for op in review['operations']:
+                    import flatpak_backend as fp
+                    token=fp.identity(review['scope'],op['remote'],op['ref']) if op['remote'] else op['ref']
+                    print('CHANGE\t'+token+'\t—\t'+op['commit']+'\t'+op['action']+'\tFlatpak resolver')
+                print('TEXT');print(ft.text(review))
+            else:ft.apply(payload)
+        elif args.action=='flatpak-reload':
+            import flatpak_backend
+            flatpak_backend.refresh()
         elif args.action=='details':print(details(args.name or ''))
         elif args.action=='plan':
             import planner
@@ -84,6 +98,9 @@ def main():
             for line in iter(process.stdout.readline,b''):
                 sys.stdout.buffer.write(line);sys.stdout.flush()
             if process.wait():raise RuntimeError('Authenticated operation failed; see the log above.')
+            if args.action=='reload':
+                import flatpak_backend
+                flatpak_backend.refresh()
     except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as e:print(str(e),file=sys.stderr);return 1
     return 0
 if __name__=='__main__':sys.exit(main())

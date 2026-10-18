@@ -1,3 +1,27 @@
+## Validation completed — 2026-10-18
+
+Native BKC run 233307e9-6c22-448d-91ef-a12e7de8f5a1 passed compilation,
+search grammar and disposable APK install/removal/stale-review tests.
+20 Python tests passed. A temporary Flatpak user installation passed resolved
+preview without deployment, changed-review rejection, runtime install/update/
+removal, and app installation with an automatically resolved runtime dependency.
+The native executable is installed at build/out/enaptic, used by the existing
+local launcher; its bytes match the BKC artifact. Live GUI provider/scope filters
+were visually inspected. Host transaction Apply was not exercised.
+Metadata-only refresh succeeded; the refreshed host catalog reported 11 APK
+upgrades and 1 Flatpak upgrade, with no Flatpak catalog warnings. No host package
+upgrades, installations or removals were performed during this pass.
+
+# Active task — live Flatpak and update validation (2026-10-17)
+
+User authorized completing Flatpak management and checking updates. This supersedes
+the older browse-only scope below. Flatpak actions use libflatpak resolution,
+preview without deployment, explicit confirmation and revalidation of the resolved
+operation/commit/metadata set. APK keeps its existing native solver/helper.
+Providers and user/system Flatpak installations are reviewed separately.
+Reload refreshes APK and Flatpak metadata; Flatpak-only Reload needs no APK helper.
+No host package updates are authorized as automated tests. Use disposable roots.
+
 # Current task — Flatpak browsing and provider selection
 
 User authorized the next browsing slice on October 12, 2026. Keep APK

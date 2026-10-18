@@ -1,4 +1,4 @@
-"""Read-only cached Flatpak catalog; never installs, updates or edits remotes."""
+"""Cached Flatpak catalog and explicit metadata refresh; deployment uses libflatpak."""
 import base64
 import json
 import os
@@ -57,7 +57,7 @@ def catalog():
                     ref,origin=key;full=ref if ref.startswith(('app/','runtime/')) else kind+'/'+ref
                     if not REF.fullmatch(full) or not REMOTE.fullmatch(origin):raise RuntimeError('Unsupported Flatpak identity from catalog')
                     old=installed.get(key);candidate=available.get(key);item=candidate or old;name,version,description,commit=item
-                    result.append(dict(name=full.split('/')[1],installed=(old[1] or old[3][:12] or full.split('/')[-1]) if old else '—',candidate=(candidate[1] or candidate[3][:12] or full.split('/')[-1]) if candidate else '—',description=name+' — '+description,repository=origin,origin=kind,license='Unavailable',upgradable=key in updates,provider='Flatpak',identity=identity(scope,origin,full),scope=scope))
+                    result.append(dict(name=full.split('/')[1],installed=(old[1] or old[3][:12] or full.split('/')[-1]) if old else '—',candidate=(candidate[1] or candidate[3][:12] or full.split('/')[-1]) if candidate else '—',description=name+' — '+description,repository=origin,origin=kind,license='Unavailable',upgradable=bool(old) and key in updates,provider='Flatpak',identity=identity(scope,origin,full),scope=scope))
             except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as e:warnings.append(f'Flatpak {scope}/{kind}: {e}')
     return result,warnings
 
@@ -70,4 +70,21 @@ def details(token):
         permissions=run(scope,'info','--show-permissions',ref)
     else:
         info=run(scope,'remote-info','--cached',origin,ref);metadata=run(scope,'remote-info','--cached','--show-metadata',origin,ref);permissions='Installed permissions are unavailable; review the sandbox metadata below.'
-    return f'Flatpak — {ref}\nInstallation: {scope}\nRemote: {origin}\n\nBrowsing only. Flatpak installation/update reviews are not implemented. Cached metadata may be stale; displayed versions can lag the actual remote commit.\n\n{info}\n\nPermissions:\n{permissions}\n\nMetadata:\n{metadata}'
+    return f'Flatpak — {ref}\nInstallation: {scope}\nRemote: {origin}\n\nMark install, upgrade or remove, then Preview Changes. Cached metadata may be stale; Reload fetches current metadata. Flatpak commits determine updates even when version labels are identical.\n\n{info}\n\nPermissions:\n{permissions}\n\nMetadata:\n{metadata}'
+
+
+def refresh():
+    """Refresh metadata only; no deployment and no remote additions."""
+    if not shutil.which('flatpak'):
+        print('Flatpak is not installed; APK refresh completed.',flush=True);return
+    errors=[]
+    for scope in SCOPES:
+        print('Refreshing Flatpak '+scope+' metadata…',flush=True)
+        try:
+            # Non-cached remote-ls refreshes summary/commit data used by --updates.
+            run(scope,'remote-ls','--columns=ref:full')
+            process=subprocess.run(['flatpak','update','--'+scope,'--appstream','--noninteractive'],capture_output=True,text=True,timeout=180)
+            if process.returncode:raise RuntimeError(process.stderr.strip() or 'AppStream refresh failed')
+        except (OSError,RuntimeError,subprocess.SubprocessError) as exc:errors.append(scope+': '+str(exc))
+    if errors:raise RuntimeError('Some Flatpak metadata could not be refreshed: '+'; '.join(errors))
+    print('Flatpak metadata refreshed. No applications were installed or updated.',flush=True)

@@ -9,7 +9,7 @@ confirmed authenticated Apply and Reload. Repositories now has configured
 source controls and known compatible choices, with separate signing-key trust.
 This is an early implementation, not a tagged release.
 
-![Alt Text](docs/images/shot-2026-10-18_07-59-55.jpg)
+![Enaptic package browser and repository manager using the active Enlightenment theme](docs/images/shot-2026-10-18_07-59-55.jpg)
 
 ## Using Enaptic
 

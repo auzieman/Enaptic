@@ -1,3 +1,5 @@
+> Updated 2026-10-17: Flatpak transactions are now implemented; see the README Flatpak management section. The original browsing design follows.
+
 # Flatpak browsing adapter
 
 The user authorized shared browsing on October 12, 2026. Provider column and
