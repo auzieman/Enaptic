@@ -1,14 +1,15 @@
 # Enaptic
 
 A native EFL package manager for AlpinE, following Synaptic's compact layout
-and queued-change workflow. APK transactions and read-only Flatpak browsing are implemented; meta-packages
-and Flatpak transactions remain later work.
+and queued-change workflow. APK and reviewed Flatpak transactions are implemented; meta-packages remain later work.
 
 The current build browses installed/available packages, searches and filters,
-queues multiple package marks, previews APK's complete transaction, and offers
+queues multiple package marks, previews the selected provider's resolved transaction, and offers
 confirmed authenticated Apply and Reload. Repositories now has configured
 source controls and known compatible choices, with separate signing-key trust.
 This is an early implementation, not a tagged release.
+
+![Alt Text](docs/images/shot-2026-10-18_07-59-55.jpg)
 
 ## Using Enaptic
 
@@ -86,3 +87,30 @@ Companions: [AlpinEifyd](https://github.com/auzieman/AlpinEifyd),
 [E-Jamz](https://github.com/auzieman/E-Jamz),
 [BlackKnight E Theme](https://github.com/auzieman/BlackKnight-E-Theme).
 [Desktop walkthrough](https://youtu.be/JF7gO9Wty5I).
+
+
+## Flatpak management
+
+Flatpak rows now support Mark Install, Mark Upgrade, Mark Remove, double-click
+marking, Preview Changes and confirmed Apply. Choose **Flatpak / user** or
+**Flatpak / system** to manage one installation. Clear/apply APK marks before
+marking Flatpaks; providers and Flatpak scopes require separate reviews.
+
+The backend uses libflatpak through Python GObject introspection (`Flatpak 1.0`),
+which must be installed alongside Flatpak. It resolves runtime dependencies and
+shows commits, download estimates and sandbox metadata changes. Preview aborts
+before deployment. Apply resolves again and rejects changed installed state,
+remotes or operation sets. Flatpak handles system-installation authorization;
+the GUI stays unprivileged. New remotes are never added automatically. Ambiguous
+dependency sources and unsupported authentication/rebase flows may need the
+Flatpak CLI. Failed transactions can leave partial changes; refresh and review.
+
+**Reload** fetches APK indexes plus Flatpak summary/AppStream metadata. With a
+Flatpak provider selected it refreshes only Flatpak metadata. **Read Cache** does
+not fetch metadata. Updates are detected by native APK upgrade selection and
+Flatpak refs/commits, not by comparing display version strings. The all-provider
+Mark Upgrades action remains explicitly APK; choose Flatpak to mark its upgrades.
+
+`python3 tests/check_flatpak_transaction.py` exercises real libflatpak in a
+temporary user installation with a local fixture remote: preview, stale-review
+rejection, install, upgrade and removal. It does not modify host apps or remotes.
