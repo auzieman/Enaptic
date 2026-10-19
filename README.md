@@ -114,3 +114,17 @@ Mark Upgrades action remains explicitly APK; choose Flatpak to mark its upgrades
 `python3 tests/check_flatpak_transaction.py` exercises real libflatpak in a
 temporary user installation with a local fixture remote: preview, stale-review
 rejection, install, upgrade and removal. It does not modify host apps or remotes.
+
+## Alpine package
+
+The signed AlpinE companion feed provides `enaptic 0.2.0-r0` for Alpine 3.24
+x86_64. Follow the [repository and signing-key setup](https://github.com/auzieman/AlpinEifyd/blob/main/docs/companion-apks.md), then run:
+
+```sh
+sudo apk update
+sudo apk add enaptic
+```
+
+The package includes the installed launcher and scoped authentication helper;
+manual helper installation is unnecessary with the APK. Backend services still
+need to be configured for your workstation. Installation does not apply settings.
