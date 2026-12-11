@@ -1,0 +1,7 @@
+#!/bin/sh
+# Debian build: APT only (no Flatpak)
+export ENAPTIC_BACKEND=/usr/libexec/enaptic/apt_backend.py
+export ENAPTIC_NATIVE=APT
+export ELM_ENGINE="${ELM_ENGINE:-software_x11}"
+export ELM_ACCEL="${ELM_ACCEL:-none}"
+exec /usr/libexec/enaptic/enaptic "$@"
