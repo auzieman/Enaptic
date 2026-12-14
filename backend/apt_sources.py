@@ -27,18 +27,25 @@ def known():
         except (KeyError,TypeError,ValueError):continue
     return out
 
+SIGNED_BY=re.compile(r'\[signed-by=(/(?:usr/share|etc/apt)/keyrings/[A-Za-z0-9._+-]+\.(?:gpg|asc|pgp))\]\Z')
+
 def valid_line(text):
-    """'https://host/path suite component...' (or a full 'deb ...' line without options) -> normalized 'deb' line"""
-    if not isinstance(text,str) or len(text)>2048 or '\n' in text or '[' in text:raise ValueError('Enter: HTTPS-URL suite component… (no options).')
+    """'https://host/path suite component...' (or 'deb [signed-by=/usr/share/keyrings/...] https://...') -> normalized 'deb' line"""
+    if not isinstance(text,str) or len(text)>2048 or '\n' in text:raise ValueError('Enter: HTTPS-URL suite component…')
     parts=text.split()
     if parts and parts[0]=='deb':parts=parts[1:]
+    opt=None
+    if parts and parts[0].startswith('['):
+        if not SIGNED_BY.fullmatch(parts[0]):raise ValueError('Only [signed-by=/usr/share/keyrings/...] or [signed-by=/etc/apt/keyrings/...] is permitted.')
+        opt=parts.pop(0)
+    if any('[' in p or ']' in p for p in parts):raise ValueError('Enter: HTTPS-URL suite component… (only leading [signed-by=...] is permitted).')
     if len(parts)<2:raise ValueError('Enter: HTTPS-URL suite component…')
     url,suite,*components=parts
     p=urlsplit(url)
     if p.scheme!='https' or not p.hostname or p.username or p.password or p.query or p.fragment:raise ValueError('Use an HTTPS repository URL without credentials, query or fragment.')
     if not SUITE.fullmatch(suite) or not all(TOKEN.fullmatch(c) for c in components):raise ValueError('Invalid suite or component name.')
     if not suite.endswith('/') and not components:raise ValueError('A suite needs at least one component (a flat repository suite ends in /).')
-    return ' '.join(['deb',url.rstrip('/'),suite,*components])
+    return ' '.join(['deb',*([opt] if opt else []),url.rstrip('/'),suite,*components])
 
 def source_digest(text):return hashlib.sha256(text.encode()).hexdigest()
 

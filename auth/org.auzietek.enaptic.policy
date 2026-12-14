@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
 <policyconfig>
- <vendor>AlpinE Enaptic</vendor>
+ <vendor>AuzieTek Enaptic</vendor>
  <action id="org.auzietek.enaptic.manage">
   <description>Manage packages and software sources with Enaptic</description>
   <message>Administrator authentication is required for this Enaptic operation</message>

@@ -70,8 +70,10 @@ class Sources(unittest.TestCase):
   self.assertNotIn('deb-src',sources.edit(self.TEXT,{'action':'remove','index':3}))
  def test_add_validates_line(self):
   self.assertTrue(sources.edit('',{'action':'add','url':'https://repo.example/debian tabor-trixie main'}).startswith('deb https://repo.example/debian tabor-trixie main'))
+  self.assertIn('deb [signed-by=/usr/share/keyrings/tabor-archive.gpg] https://repo.example/debian tabor-trixie main',
+                sources.edit('',{'action':'add','url':'deb [signed-by=/usr/share/keyrings/tabor-archive.gpg] https://repo.example/debian tabor-trixie main'}))
   self.assertIn('deb https://flat.example/repo ./',sources.edit('',{'action':'add','url':'https://flat.example/repo ./'}))
-  for bad in ['http://x/debian trixie main','https://x/debian','https://u:p@x/debian trixie main','https://x/debian trixie main [trusted=yes]','https://x/d trixie ma;in']:
+  for bad in ['http://x/debian trixie main','https://x/debian','https://u:p@x/debian trixie main','https://x/debian trixie main [trusted=yes]','[trusted=yes] https://x/debian trixie main','[signed-by=/tmp/evil.gpg] https://x/debian trixie main','https://x/d trixie ma;in']:
    with self.assertRaises(ValueError):sources.edit('',{'action':'add','url':bad})
   with self.assertRaises(ValueError):sources.edit(self.TEXT,{'action':'add','url':'https://deb.example/debian trixie main'})
 
@@ -87,5 +89,13 @@ class Catalog(unittest.TestCase):
   self.assertEqual((rows['orphan']['candidate'],rows['orphan']['repository']),('—','Installed only'));self.assertNotIn('gone',rows)
  def test_rejects_constraint_as_detail_name(self):
   with self.assertRaises(ValueError):backend.details('apt;id')
+ def test_elevate_cmd_selects_sudo_askpass_without_polkit_session(self):
+  with patch.object(backend.os,'geteuid',return_value=1000),patch.object(backend.os,'access',return_value=True),patch.object(backend.shutil,'which',return_value='/usr/bin/sudo'),patch.object(backend,'has_polkit_agent',return_value=False):
+   cmd,env=backend.elevate_cmd({'DISPLAY':':0'})
+   self.assertEqual(cmd[:2],['sudo','-A']);self.assertEqual(env['SUDO_ASKPASS'],backend.ASKPASS)
+ def test_elevate_cmd_selects_pkexec_when_polkit_agent_active(self):
+  with patch.object(backend.os,'geteuid',return_value=1000),patch.object(backend,'has_polkit_agent',return_value=True):
+   cmd,_=backend.elevate_cmd({'DISPLAY':':0','XDG_SESSION_ID':'2'})
+   self.assertEqual(cmd,['pkexec',backend.HELPER])
 
 if __name__=='__main__':unittest.main()

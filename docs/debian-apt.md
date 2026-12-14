@@ -14,15 +14,18 @@ runtimes exist for the target) and no APK bridge.
   change set and the committed one come from one solver. The review is bound to
   a fingerprint of dpkg status, auto marks, sources, pins, APT config and the
   cached indexes (stat identity), and to a hash of the exact change set.
-- `backend/apt_helper.py` (pkexec via `auth/enaptic-helper-apt`): Apply takes
+- `backend/apt_helper.py` (pkexec or `sudo -A` via `src/enaptic_askpass.c` →
+  `/usr/libexec/enaptic/enaptic-askpass` when no graphical polkit session agent
+  is active, e.g. Enlightenment under `tabor-e-session.service`): Apply takes
   `apt_pkg.SystemLock` (dpkg frontend + inner lock), rechecks the fingerprint,
   re-resolves, and commits only if the change set matches the review exactly.
   Config files: `--force-confdef --force-confold`. Reload = `apt-get update`.
   Sources: one-line `/etc/apt/sources.list` entries (add/enable/disable/remove,
-  digest-checked, backed up to `/var/lib/enaptic`); deb822 and
-  `sources.list.d` files are inspect-only. Signing keys come from keyring
-  packages; Enaptic does not add keys. Known sources are distribution data in
-  `/etc/enaptic/known-sources.json`.
+  digest-checked, backed up to `/var/lib/enaptic`; optional leading
+  `[signed-by=/usr/share/keyrings/...]` or `/etc/apt/keyrings/...` allowed,
+  `trusted=yes` rejected); deb822 and `sources.list.d` files are inspect-only.
+  Signing keys come from keyring packages; Enaptic does not add keys. Known
+  sources are distribution data in `/etc/enaptic/known-sources.json`.
 
 Validated 2026-12-11 in a disposable debian:trixie container (helper run as
 root in place of pkexec): reviewed install committed; review invalidated by a

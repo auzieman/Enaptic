@@ -3,8 +3,10 @@
 Same action/TSV protocol as apk_backend.py; the launcher sets ENAPTIC_BACKEND to this file and ENAPTIC_NATIVE=APT."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
@@ -13,6 +15,31 @@ ENV={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C','LANG':'C'}
 LIMIT=256*1024*1024
 NAME=re.compile(r'[a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?\Z')
 HELPER='/usr/libexec/enaptic/enaptic-helper'
+ASKPASS='/usr/libexec/enaptic/enaptic-askpass'
+
+def has_polkit_agent():
+    uid=os.getuid()
+    try:
+        for entry in Path('/proc').iterdir():
+            if not entry.name.isdigit():continue
+            try:
+                if entry.stat().st_uid!=uid:continue
+                cmd=entry.joinpath('cmdline').read_bytes().decode('utf-8','ignore')
+                if any(k in cmd for k in ('polkit-mate-authentication-agent','polkit-gnome-authentication-agent','lxpolkit','xfce-polkit','polkit-kde-authentication-agent')):
+                    return True
+            except OSError:continue
+    except OSError:pass
+    return False
+
+def elevate_cmd(env=None):
+    env=dict(os.environ if env is None else env)
+    if os.geteuid()==0:return [HELPER],env
+    mode=env.get('ENAPTIC_AUTH','').strip().lower()
+    use_sudo=mode=='sudo' or (mode!='pkexec' and (not env.get('XDG_SESSION_ID') or not has_polkit_agent()))
+    if use_sudo and os.access(ASKPASS,os.X_OK) and shutil.which('sudo'):
+        env['SUDO_ASKPASS']=ASKPASS
+        return ['sudo','-A','-p','Administrator authentication is required for Enaptic:',HELPER],env
+    return ['pkexec',HELPER],env
 
 def run(*args,timeout=120):
     p=subprocess.run(args,capture_output=True,text=True,timeout=timeout,env=ENV)
@@ -104,7 +131,8 @@ def main():
         elif args.action=='trust':raise ValueError('APT signing keys are installed by keyring packages; Enaptic does not add keys.')
         else:
             payload=None if args.action=='reload' else json.loads(Path(args.name).read_text())
-            process=subprocess.Popen(['pkexec',HELPER],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            cmd,env=elevate_cmd()
+            process=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env)
             process.stdin.write(json.dumps(dict(operation=args.action,payload=payload)).encode());process.stdin.close()
             for line in iter(process.stdout.readline,b''):sys.stdout.buffer.write(line);sys.stdout.flush()
             if process.wait():raise RuntimeError('Authenticated operation failed; see the log above.')
